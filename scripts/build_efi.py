@@ -39,6 +39,7 @@ SSDT_URLS = {
 }
 
 HFSPLUS_URL = "https://raw.githubusercontent.com/acidanthera/OcBinaryData/master/Drivers/HfsPlus.efi"
+CTLNAAHCIPORT_URL = "https://github.com/dortania/OpenCore-Install-Guide/raw/master/extra-files/CtlnaAHCIPort.kext.zip"
 
 
 def request_json(url):
@@ -154,7 +155,7 @@ def kext_executable_name(kext_name):
     return kext_name.removesuffix(".kext")
 
 
-def kext_entry(kext_name, comment):
+def kext_entry(kext_name, comment, min_kernel=""):
     executable = kext_executable_name(kext_name)
     return {
         "Arch": "x86_64",
@@ -163,7 +164,7 @@ def kext_entry(kext_name, comment):
         "Enabled": True,
         "ExecutablePath": f"Contents/MacOS/{executable}",
         "MaxKernel": "",
-        "MinKernel": "",
+        "MinKernel": min_kernel,
         "PlistPath": "Contents/Info.plist",
     }
 
@@ -236,6 +237,7 @@ def configure_plist(sample_plist, destination, smbios):
         kext_entry("IntelMausi.kext", "Intel I219V Ethernet"),
         kext_entry("RestrictEvents.kext", "Tahoe update compatibility support"),
         kext_entry("NVMeFix.kext", "NVMe power and compatibility fixes"),
+        kext_entry("CtlnaAHCIPort.kext", "SATA AHCI fallback support for Big Sur and newer", min_kernel="20.0.0"),
         kext_entry("AppleALC.kext", "Audio layout injection; analog audio is limited on Tahoe"),
     ]
     config["Kernel"]["Block"] = []
@@ -349,6 +351,7 @@ def copy_kexts(extracted):
         "IntelMausi.kext",
         "RestrictEvents.kext",
         "NVMeFix.kext",
+        "CtlnaAHCIPort.kext",
         "AppleALC.kext",
     ]
 
@@ -406,6 +409,19 @@ def main():
         "repo": "acidanthera/OcBinaryData",
         "path": "Drivers/HfsPlus.efi",
         "url": HFSPLUS_URL,
+    }
+
+    print("Downloading CtlnaAHCIPort.kext")
+    ctlna_zip_path = DOWNLOADS / "CtlnaAHCIPort.kext.zip"
+    download(CTLNAAHCIPORT_URL, ctlna_zip_path)
+    ctlna_extract_dir = BUILD / "CtlnaAHCIPort"
+    extract_zip(ctlna_zip_path, ctlna_extract_dir)
+    extracted["CtlnaAHCIPort"] = ctlna_extract_dir
+    versions["downloads"]["CtlnaAHCIPort.kext.zip"] = str(ctlna_zip_path.relative_to(ROOT))
+    versions["releases"]["CtlnaAHCIPort"] = {
+        "repo": "dortania/OpenCore-Install-Guide",
+        "path": "extra-files/CtlnaAHCIPort.kext.zip",
+        "url": CTLNAAHCIPORT_URL,
     }
 
     for ssdt_name, url in SSDT_URLS.items():

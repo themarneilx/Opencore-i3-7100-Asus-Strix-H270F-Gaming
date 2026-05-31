@@ -46,6 +46,7 @@ The build was generated from official release assets:
 | IntelMausi | 1.0.8 |
 | RestrictEvents | 1.1.6 |
 | NVMeFix | 1.1.3 |
+| CtlnaAHCIPort | 341.0.2 |
 | HfsPlus.efi | Acidanthera OcBinaryData |
 
 Downloaded archives and release metadata are in `downloads/`. Extracted upstream packages are in `build/`.
@@ -70,9 +71,22 @@ The EFI includes:
 - `IntelMausi.kext`
 - `RestrictEvents.kext`
 - `NVMeFix.kext`
+- `CtlnaAHCIPort.kext`
 - `AppleALC.kext`
 
 `AppleALC.kext` is included, but analog onboard audio is not expected to work normally on macOS Tahoe because Apple removed AppleHDA. Use HDMI/DisplayPort audio if it works for your monitor, optical/digital output if available, or a USB audio adapter. VoodooHDA is a later option, but it requires reduced SIP and was not enabled here.
+
+## Storage
+
+The failing NVMe showed `NVMeStatus=0x281`, `Status Code Type: 0x2 (Media and Data Integrity Errors)`, and `disk1s1: device error` during verbose boot. Treat that NVMe as unreliable.
+
+For a SATA SSD:
+
+- Set BIOS SATA mode to AHCI.
+- Disable Intel RST/RAID/Optane acceleration.
+- Use one of the motherboard chipset SATA ports.
+- `CtlnaAHCIPort.kext` is included as a Big Sur-and-newer SATA AHCI fallback. It is enabled with `MinKernel = 20.0.0`.
+- In macOS Recovery, use Disk Utility > View > Show All Devices, then erase the SATA SSD as APFS/GUID before installing.
 
 ## Graphics
 
@@ -93,8 +107,9 @@ Known display-output note:
 - HDMI showed a black screen with the baseline framebuffer config.
 - The first test patch used `framebuffer-con1-type = 00080000`, but that produced a black screen after the Apple logo.
 - The second test patch used `framebuffer-con2-type = 00080000`, but that also failed and coincided with another freeze.
-- HDMI connector patches are currently removed. Use DisplayPort as the known-good output while collecting IORegistry data from macOS.
-- The next HDMI attempt should use IORegistry/Hackintool-style tooling from a working DisplayPort boot to identify the exact framebuffer connector for the HDMI port instead of continuing blind connector guesses.
+- The IORegistry dump from the DisplayPort boot shows the working DisplayPort on `AppleIntelFramebuffer@0`, with unused connectors at `@1` and `@2`.
+- A third test patch used `framebuffer-con0-type = 00080000`, but HDMI still went black after the Apple logo.
+- HDMI connector patches are currently removed again. Use DisplayPort as the visible input, plug HDMI in at the same time, and collect another IORegistry dump so the inactive/attached HDMI path can be inspected.
 - If DisplayPort stops working after this test, revert this connector patch and try the next connector index instead.
 
 Post-install HDMI diagnosis from macOS:
@@ -116,6 +131,38 @@ cat ~/Desktop/igpu-debug/connectors.txt
 ```
 
 The important clue is which `AppleIntelFramebuffer@X` entries have `display0` and what `connector-type` they report. Use that output to choose the correct `framebuffer-conX-*` HDMI patch.
+
+Arch Linux HDMI diagnostics:
+
+Arch cannot expose the macOS `framebuffer-conX-*` names directly, but it can confirm whether the HDMI port is detected by the kernel, whether EDID is readable, and which DRM connector is active.
+
+Boot Arch with the HDMI cable plugged in. If HDMI is black and you need DisplayPort to see the terminal, leave HDMI plugged in too and note which cables were connected.
+
+If the flash drive auto-mounts, run the helper from the flash drive:
+
+```bash
+cd /run/media/$USER/F7EA-A0F8
+sudo bash ./collect_linux_igpu_debug.sh
+```
+
+If the flash drive does not auto-mount:
+
+```bash
+lsblk -f
+sudo mkdir -p /mnt/usb
+sudo mount /dev/sdX1 /mnt/usb
+cd /mnt/usb
+sudo bash ./collect_linux_igpu_debug.sh
+```
+
+Replace `/dev/sdX1` with the FAT32 flash-drive partition shown by `lsblk -f`.
+
+The script writes a folder named like `igpu-linux-debug-YYYYMMDD-HHMMSS`. The most useful files are:
+
+- `connector-summary.txt`: HDMI/DP connector status and modes.
+- `edid/*.txt` or `edid/*.hex`: monitor EDID, if Linux can read it.
+- `debugfs/dri-*/i915_display_info`: Intel display routing details, when available.
+- `commands/dmesg_i915.txt`: i915/DRM display log lines.
 
 ## BIOS Settings
 

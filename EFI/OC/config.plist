@@ -328,6 +328,24 @@
 				<key>Arch</key>
 				<string>x86_64</string>
 				<key>BundlePath</key>
+				<string>CtlnaAHCIPort.kext</string>
+				<key>Comment</key>
+				<string>SATA AHCI fallback support for Big Sur and newer</string>
+				<key>Enabled</key>
+				<true/>
+				<key>ExecutablePath</key>
+				<string>Contents/MacOS/CtlnaAHCIPort</string>
+				<key>MaxKernel</key>
+				<string></string>
+				<key>MinKernel</key>
+				<string>20.0.0</string>
+				<key>PlistPath</key>
+				<string>Contents/Info.plist</string>
+			</dict>
+			<dict>
+				<key>Arch</key>
+				<string>x86_64</string>
+				<key>BundlePath</key>
 				<string>AppleALC.kext</string>
 				<key>Comment</key>
 				<string>Audio layout injection; analog audio is limited on Tahoe</string>
@@ -631,14 +649,14 @@
 			<key>AdviseFeatures</key>
 			<false/>
 			<key>MLB</key>
-			<string>C02102405GUP8PG8C</string>
+			<string>C02036501CDP8PG1H</string>
 			<key>MaxBIOSVersion</key>
 			<false/>
 			<key>ProcessorType</key>
 			<integer>0</integer>
 			<key>ROM</key>
 			<data>
-			Z5qMLWiV
+			Wihes4Eg
 			</data>
 			<key>SpoofVendor</key>
 			<true/>
@@ -647,9 +665,9 @@
 			<key>SystemProductName</key>
 			<string>MacBookPro16,2</string>
 			<key>SystemSerialNumber</key>
-			<string>C02F31YWML7H</string>
+			<string>C02DC0TLML7H</string>
 			<key>SystemUUID</key>
-			<string>F3E44F23-F65C-4173-BCD4-86C60BE51BEF</string>
+			<string>89635C49-5077-49F0-AA91-AB96F93ADD94</string>
 		</dict>
 		<key>UpdateDataHub</key>
 		<true/>

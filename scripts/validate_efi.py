@@ -38,6 +38,13 @@ def enabled_items(items):
     return [item for item in items if item.get("Enabled", False)]
 
 
+def enabled_kext(config, bundle_path):
+    return next(
+        (item for item in enabled_items(config["Kernel"]["Add"]) if item.get("BundlePath") == bundle_path),
+        None,
+    )
+
+
 def main():
     require_path(CONFIG, "OpenCore config")
     with CONFIG.open("rb") as handle:
@@ -56,6 +63,12 @@ def main():
             require_path(kext_root / item["PlistPath"], f"kext plist {item['BundlePath']}")
         if item.get("ExecutablePath"):
             require_path(kext_root / item["ExecutablePath"], f"kext executable {item['BundlePath']}")
+
+    sata_kext = enabled_kext(config, "CtlnaAHCIPort.kext")
+    if not sata_kext:
+        return fail("CtlnaAHCIPort.kext must be enabled for SATA fallback support")
+    if sata_kext.get("MinKernel") != "20.0.0":
+        return fail("CtlnaAHCIPort.kext must use MinKernel 20.0.0 for Big Sur and newer")
 
     for item in enabled_items(config["UEFI"]["Drivers"]):
         require_x64_efi(EFI / "OC" / "Drivers" / item["Path"], f"UEFI driver {item['Path']}")
